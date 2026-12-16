@@ -669,7 +669,7 @@ void space_manager_move_window_list_to_space(uint64_t sid, uint32_t *window_list
     // connection still works, so try the scripting addition first.
 
     bool workaround = workspace_use_macos_space_workaround();
-    if (workaround && scripting_addition_move_window_list_to_space(sid, window_list, window_count)) return;
+    if (workspace_is_macos_goldengate() && workaround && scripting_addition_move_window_list_to_space(sid, window_list, window_count)) return;
 
     if (SLSPerformAsynchronousBridgedWindowManagementOperation) {
         CFArrayRef window_list_ref = cfarray_of_cfnumbers(window_list, sizeof(uint32_t), window_count, kCFNumberSInt32Type);
