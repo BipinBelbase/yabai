@@ -279,7 +279,14 @@ static int scripting_addition_perform_validation(void)
     }
 
     if (string_equals(version, OSAX_VERSION)) {
-        if ((attrib & OSAX_ATTRIB_ALL) == OSAX_ATTRIB_ALL) {
+        NSOperatingSystemVersion os_version = [[NSProcessInfo processInfo] operatingSystemVersion];
+        uint32_t required_attrib = OSAX_ATTRIB_ALL;
+        // Golden Gate removed DPPM/move-space integration. The old front-window
+        // function has no active caller. Require the four resolved capabilities.
+        if (os_version.majorVersion == 27) {
+            required_attrib &= ~(OSAX_ATTRIB_DPPM | OSAX_ATTRIB_MOV_SPACE | OSAX_ATTRIB_SET_WINDOW);
+        }
+        if ((attrib & required_attrib) == required_attrib) {
             notify("scripting-addition", "payload v%s", version);
             return 0;
         }
