@@ -19,7 +19,11 @@ typedef TEST_SIG(function);
     TEST_ENTRY(display_area_is_in_direction)                   \
     TEST_ENTRY(closest_display_in_direction)                   \
     TEST_ENTRY(osax_pattern_parse)                             \
-    TEST_ENTRY(osax_pattern_unique)
+    TEST_ENTRY(osax_pattern_unique)                            \
+    TEST_ENTRY(osax_instance_search_none)                      \
+    TEST_ENTRY(osax_instance_search_one)                       \
+    TEST_ENTRY(osax_instance_search_two)                       \
+    TEST_ENTRY(osax_instance_isa_mask)
 
 static struct {
     char *name;

@@ -1,4 +1,5 @@
 #include "../../src/osax/pattern_search.h"
+#include "../../src/osax/instance_search.h"
 
 TEST_FUNC(osax_pattern_parse,
 {
@@ -40,4 +41,61 @@ TEST_FUNC(osax_pattern_unique,
 
     int64_t d = pattern_find_unique(one, sizeof(one), "?? ??", &count);
     TEST_CHECK((int) d, -1);
+})
+
+@interface OsaxProbe : NSObject { NSArray *_probe; }
+@end
+@implementation OsaxProbe
+@end
+
+@interface OsaxProbeChild : OsaxProbe
+@end
+@implementation OsaxProbeChild
+@end
+
+TEST_FUNC(osax_instance_search_none,
+{
+    int count = -1;
+    id found = instance_search_single([OsaxProbe class], &count);
+    TEST_CHECK(found == nil, 1);
+    TEST_CHECK(count, 0);
+})
+
+TEST_FUNC(osax_instance_search_one,
+{
+    int count = -1;
+    NSMutableArray *noise = [[NSMutableArray alloc] init];
+    for (int i = 0; i < 20000; ++i) {
+        NSObject *object = [[NSObject alloc] init];
+        [noise addObject:object];
+        [object release];
+    }
+
+    OsaxProbeChild *child = [[OsaxProbeChild alloc] init];
+    OsaxProbe *probe = [[OsaxProbe alloc] init];
+    id found = instance_search_single([OsaxProbe class], &count);
+    TEST_CHECK(found == probe, 1);
+    TEST_CHECK(count, 1);
+
+    [probe release];
+    [child release];
+    [noise release];
+})
+
+TEST_FUNC(osax_instance_search_two,
+{
+    int count = -1;
+    OsaxProbe *a = [[OsaxProbe alloc] init];
+    OsaxProbe *b = [[OsaxProbe alloc] init];
+    id found = instance_search_single([OsaxProbe class], &count);
+    TEST_CHECK(found == nil, 1);
+    TEST_CHECK(count, 2);
+
+    [a release];
+    [b release];
+})
+
+TEST_FUNC(osax_instance_isa_mask,
+{
+    TEST_CHECK(instance_search_isa_mask() != 0, 1);
 })

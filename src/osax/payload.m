@@ -26,6 +26,7 @@
 
 #include "common.h"
 #include "pattern_search.h"
+#include "instance_search.h"
 
 #ifdef __x86_64__
 #include "x64_payload.m"
@@ -310,6 +311,19 @@ static void init_instances()
         NSLog(@"[yabai-sa] (0x%llx) dock.spaces found at address 0x%llX (0x%llx)", baseaddr, dock_spaces_offset, dock_spaces_offset - baseaddr);
         dock_spaces = [(*(id *)(baseaddr + dock_spaces_offset)) retain];
 #endif
+    }
+
+    if (!dock_spaces || os_version.majorVersion >= 27) {
+        Class spaces_class = objc_getClass("Spaces");
+        if (spaces_class && (![spaces_class instancesRespondToSelector:@selector(spacesForDisplay:)] || !class_getInstanceVariable(spaces_class, "_displaySpaces"))) spaces_class = nil;
+        int spaces_count = 0;
+        id spaces_by_class = instance_search_single(spaces_class, &spaces_count);
+        NSLog(@"[yabai-sa] Spaces by class: %d instance(s)", spaces_count);
+        if (spaces_by_class && spaces_by_class != dock_spaces) {
+            if (dock_spaces) NSLog(@"[yabai-sa] dock.spaces: pattern and class lookup disagree");
+            [dock_spaces release];
+            dock_spaces = [spaces_by_class retain];
+        }
     }
 
     uint64_t dppm_addr = hex_find_seq(baseaddr + get_dppm_offset(os_version), get_dppm_pattern(os_version));
