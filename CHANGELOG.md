@@ -13,6 +13,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Fixed mission control detection for macOS 27 Golden Gate [#2851](https://github.com/asmvik/yabai/issues/2851) [#2856](https://github.com/asmvik/yabai/issues/2856)
 - Scripting-addition falls back to a unique match over the whole Dock __TEXT when a pattern is not found from its version start offset [#2832](https://github.com/asmvik/yabai/issues/2832)
 - Scripting-addition also locates the Dock Spaces object by class name, so space focus no longer depends on the dock.spaces pattern [#2832](https://github.com/asmvik/yabai/issues/2832)
+- Add make dock-check: read-only check of the Dock binary against the scripting-addition patterns
 - Apply macOS Tahoe compatibility fixes to macOS 27 Golden Gate
 - Update scripting-addition for macOS 27 Apple Silicon arm64e (space focus, create, destroy and animation removal; moving spaces is not yet supported) [#2802](https://github.com/asmvik/yabai/issues/2802)
 - Fixed scripting-addition *add_space* pattern for macOS 26.6 Apple Silicon arm64 [#2799](https://github.com/asmvik/yabai/issues/2799)

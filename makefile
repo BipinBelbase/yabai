@@ -14,7 +14,7 @@ OSAX_PATH      = ./src/osax
 INFO_PLIST     = $(ASSET_PATH)/Info.plist
 BINS           = $(BUILD_PATH)/yabai
 
-.PHONY: all asan tsan install man icon archive publish sign clean-build clean
+.PHONY: all asan tsan install man icon archive publish sign dock-check clean-build clean
 
 all: clean-build $(BINS)
 
@@ -62,6 +62,10 @@ clean-build:
 
 clean: clean-build
 	rm -f $(OSAX_SRC)
+
+dock-check: $(OSAX_PATH)/dock_check.m $(OSAX_PATH)/pattern_search.h $(OSAX_PATH)/arm64_payload.m
+	mkdir -p $(BUILD_PATH)
+	xcrun clang -Wall -Wextra -O2 -fobjc-arc $(OSAX_PATH)/dock_check.m -o $(BUILD_PATH)/dock-check -framework Foundation
 
 $(BUILD_PATH)/yabai: $(YABAI_SRC)
 	mkdir -p $(BUILD_PATH)
