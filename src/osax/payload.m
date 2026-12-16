@@ -25,6 +25,7 @@
 #include <stdio.h>
 
 #include "common.h"
+#include "pattern_search.h"
 
 #ifdef __x86_64__
 #include "x64_payload.m"
@@ -195,6 +196,26 @@ loop:
     return addr;
 }
 
+// Search the Dock's whole __TEXT segment and accept a pattern only if it matches
+// exactly once. Used when the search from the per-version start offset finds nothing.
+static uint64_t hex_find_unique(const char *name, const char *pattern)
+{
+    if (!pattern) return 0;
+
+    const struct segment_command_64 *text = getsegbyname("__TEXT");
+    uint64_t base = text->vmaddr + image_slide();
+
+    int count = 0;
+    int64_t offset = pattern_find_unique((const uint8_t *) base, text->vmsize, pattern, &count);
+    if (offset < 0) {
+        NSLog(@"[yabai-sa] %s: no unique match in __TEXT", name);
+        return 0;
+    }
+
+    NSLog(@"[yabai-sa] %s found by __TEXT search", name);
+    return base + offset;
+}
+
 #if __arm64__
 uint64_t decode_adrp_add(uint64_t addr, uint64_t offset)
 {
@@ -275,6 +296,7 @@ static void init_instances()
     uint64_t baseaddr = static_base_address() + image_slide();
 
     uint64_t dock_spaces_addr = hex_find_seq(baseaddr + get_dock_spaces_offset(os_version), get_dock_spaces_pattern(os_version));
+    if (dock_spaces_addr == 0) dock_spaces_addr = hex_find_unique("dock_spaces", get_dock_spaces_pattern(os_version));
     if (dock_spaces_addr == 0) {
         dock_spaces = nil;
         NSLog(@"[yabai-sa] could not locate pointer to dock.spaces! spaces functionality will not work!");
@@ -291,6 +313,7 @@ static void init_instances()
     }
 
     uint64_t dppm_addr = hex_find_seq(baseaddr + get_dppm_offset(os_version), get_dppm_pattern(os_version));
+    if (dppm_addr == 0) dppm_addr = hex_find_unique("dppm", get_dppm_pattern(os_version));
     if (dppm_addr == 0) {
         dp_desktop_picture_manager = nil;
         NSLog(@"[yabai-sa] could not locate pointer to dppm! moving spaces will not work!");
@@ -327,6 +350,7 @@ static void init_instances()
     }
 
     uint64_t add_space_addr = hex_find_seq(baseaddr + get_add_space_offset(os_version), get_add_space_pattern(os_version));
+    if (add_space_addr == 0) add_space_addr = hex_find_unique("add_space", get_add_space_pattern(os_version));
     if (add_space_addr == 0x0) {
         NSLog(@"[yabai-sa] failed to get pointer to addSpace function..");
         add_space_fp = 0;
@@ -340,6 +364,7 @@ static void init_instances()
     }
 
     uint64_t remove_space_addr = hex_find_seq(baseaddr + get_remove_space_offset(os_version), get_remove_space_pattern(os_version));
+    if (remove_space_addr == 0) remove_space_addr = hex_find_unique("remove_space", get_remove_space_pattern(os_version));
     if (remove_space_addr == 0x0) {
         NSLog(@"[yabai-sa] failed to get pointer to removeSpace function..");
         remove_space_fp = 0;
@@ -353,6 +378,7 @@ static void init_instances()
     }
 
     uint64_t move_space_addr = hex_find_seq(baseaddr + get_move_space_offset(os_version), get_move_space_pattern(os_version));
+    if (move_space_addr == 0) move_space_addr = hex_find_unique("move_space", get_move_space_pattern(os_version));
     if (move_space_addr == 0x0) {
         NSLog(@"[yabai-sa] failed to get pointer to moveSpace function..");
         move_space_fp = 0;
@@ -366,6 +392,7 @@ static void init_instances()
     }
 
     uint64_t set_front_window_addr = hex_find_seq(baseaddr + get_set_front_window_offset(os_version), get_set_front_window_pattern(os_version));
+    if (set_front_window_addr == 0) set_front_window_addr = hex_find_unique("set_front_window", get_set_front_window_pattern(os_version));
     if (set_front_window_addr == 0x0) {
         NSLog(@"[yabai-sa] failed to get pointer to setFrontWindow function..");
         set_front_window_fp = 0;
@@ -379,6 +406,7 @@ static void init_instances()
     }
 
     animation_time_addr = hex_find_seq(baseaddr + get_fix_animation_offset(os_version), get_fix_animation_pattern(os_version));
+    if (animation_time_addr == 0) animation_time_addr = hex_find_unique("fix_animation", get_fix_animation_pattern(os_version));
     if (animation_time_addr == 0x0) {
         NSLog(@"[yabai-sa] failed to get pointer to animation-time..");
     } else {
