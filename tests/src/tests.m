@@ -13,6 +13,7 @@ typedef TEST_SIG(function);
 
 #include "area.c"
 #include "osax.m"
+#include "space_move.c"
 
 #define TEST_ENTRY(name) { #name, test_##name },
 #define TEST_LIST                                              \
@@ -23,7 +24,8 @@ typedef TEST_SIG(function);
     TEST_ENTRY(osax_instance_search_none)                      \
     TEST_ENTRY(osax_instance_search_one)                       \
     TEST_ENTRY(osax_instance_search_two)                       \
-    TEST_ENTRY(osax_instance_isa_mask)
+    TEST_ENTRY(osax_instance_isa_mask)                         \
+    TEST_ENTRY(space_move_plan_all_inputs)
 
 static struct {
     char *name;

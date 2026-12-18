@@ -666,12 +666,17 @@ void space_manager_move_window_list_to_space(uint64_t sid, uint32_t *window_list
 {
     // WindowManager in macOS 27.3 rejects every bridged operation from a client,
     // while SkyLight still exports the entry point. A move issued from the Dock's
-    // connection still works, so try the scripting addition first.
+    // connection still works, so on macOS 27 the scripting addition goes first.
+    // The order for every macOS version is in space_move_plan.h.
 
-    bool workaround = workspace_use_macos_space_workaround();
-    if (workspace_is_macos_goldengate() && workaround && scripting_addition_move_window_list_to_space(sid, window_list, window_count)) return;
+    struct space_move_plan plan = space_move_plan_make(workspace_is_macos_goldengate(),
+                                                       workspace_use_macos_space_workaround(),
+                                                       SLSPerformAsynchronousBridgedWindowManagementOperation != NULL);
 
-    if (SLSPerformAsynchronousBridgedWindowManagementOperation) {
+    if (plan.try_sa && scripting_addition_move_window_list_to_space(sid, window_list, window_count)) return;
+
+    switch (plan.fallback) {
+    case SPACE_MOVE_BRIDGED: {
         CFArrayRef window_list_ref = cfarray_of_cfnumbers(window_list, sizeof(uint32_t), window_count, kCFNumberSInt32Type);
         Class cls = objc_getClass("SLSBridgedMoveWindowsToManagedSpaceOperation");
         SEL sel = sel_registerName("initWithWindows:spaceID:");
@@ -679,14 +684,17 @@ void space_manager_move_window_list_to_space(uint64_t sid, uint32_t *window_list
         SLSPerformAsynchronousBridgedWindowManagementOperation(operation);
         [operation release];
         CFRelease(window_list_ref);
-    } else if (!workaround) {
+    } break;
+    case SPACE_MOVE_NATIVE: {
         CFArrayRef window_list_ref = cfarray_of_cfnumbers(window_list, sizeof(uint32_t), window_count, kCFNumberSInt32Type);
         SLSMoveWindowsToManagedSpace(g_connection, window_list_ref, sid);
         CFRelease(window_list_ref);
-    } else {
+    } break;
+    case SPACE_MOVE_COMPAT: {
         SLSSpaceSetCompatID(g_connection, sid, 0x79616265);
         SLSSetWindowListWorkspace(g_connection, window_list, window_count, 0x79616265);
         SLSSpaceSetCompatID(g_connection, sid, 0x0);
+    } break;
     }
 }
 

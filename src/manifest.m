@@ -73,6 +73,7 @@
 #include "process_manager.h"
 #include "application.h"
 #include "display_manager.h"
+#include "space_move_plan.h"
 #include "space_manager.h"
 #include "window_manager.h"
 #include "mouse_handler.h"
